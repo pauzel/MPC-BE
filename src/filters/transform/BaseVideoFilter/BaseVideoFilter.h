@@ -51,7 +51,7 @@ protected:
 	DECODER_MODE m_nDecoderMode = MODE_NONE;
 	DXVA2_ExtendedFormat m_dxvaExtFormat = {};
 
-	BOOL m_bMVC_Output_TopBottom = FALSE;
+	int m_iMVC_OutputMode = 0;
 	bool m_bSendMediaType = false;
 
 	long m_cBuffers;

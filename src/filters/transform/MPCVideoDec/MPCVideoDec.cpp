@@ -2167,7 +2167,7 @@ HRESULT CMPCVideoDecFilter::InitDecoder(const CMediaType* pmt)
 			UNREFERENCED_PARAMETER(hout);
 		}
 
-		m_bMVC_Output_TopBottom = FALSE;
+		m_iMVC_OutputMode = MVC_OUTPUT_Auto;
 		if (pmt->subtype == MEDIASUBTYPE_AMVC || pmt->subtype == MEDIASUBTYPE_MVC1) {
 			if (!m_pMSDKDecoder) {
 				m_pMSDKDecoder = std::make_unique<CMSDKDecoder>(this);
@@ -2179,7 +2179,7 @@ HRESULT CMPCVideoDecFilter::InitDecoder(const CMediaType* pmt)
 			}
 
 			if (m_pMSDKDecoder) {
-				m_bMVC_Output_TopBottom = m_iMvcOutputMode == MVC_OUTPUT_TopBottom;
+				m_iMVC_OutputMode = m_iMvcOutputMode;
 				m_pMSDKDecoder->SetOutputMode(m_iMvcOutputMode, m_bMvcSwapLR);
 				return S_OK;
 			}
@@ -5183,11 +5183,12 @@ STDMETHODIMP CMPCVideoDecFilter::Flt_SetInt(LPCSTR field, int value)
 		int nMode = value >> 16;
 		bool bSwapLR = (value & 1);
 
-		if (nMode < 0 || nMode > MVC_OUTPUT_TopBottom) {
+		if (nMode < 0 || nMode > MVC_OUTPUT_SideBySide) {
 			return E_INVALIDARG;
 		}
 		m_iMvcOutputMode = nMode;
 		m_bMvcSwapLR = bSwapLR;
+		m_iMVC_OutputMode = nMode;
 
 		if (m_pMSDKDecoder) {
 			m_pMSDKDecoder->SetOutputMode(nMode, bSwapLR);
