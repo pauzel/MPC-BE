@@ -360,12 +360,21 @@ HRESULT CBaseVideoFilter::GetMediaType(int iPosition, CMediaType* pmt)
 	m_arxout = m_arxin;
 	m_aryout = m_aryin;
 
-	if (m_bMVC_Output_TopBottom) {
+	if (m_iMVC_OutputMode == 3) { // MVC_OUTPUT_TopBottom
 		h *= 2;
 		m_hout *= 2;
 
 		ary *= 2;
 		m_aryout *= 2;
+
+		ReduceDim(arx, ary);
+		ReduceDim(m_arxout, m_aryout);
+	} else if (m_iMVC_OutputMode == 4) { // MVC_OUTPUT_SideBySide
+		w *= 2;
+		m_wout *= 2;
+
+		arx *= 2;
+		m_arxout *= 2;
 
 		ReduceDim(arx, ary);
 		ReduceDim(m_arxout, m_aryout);
@@ -419,9 +428,12 @@ HRESULT CBaseVideoFilter::GetMediaType(int iPosition, CMediaType* pmt)
 			vih->rcSource.right  = std::clamp(vih->rcSource.right , 0L, (LONG)m_win);
 			vih->rcSource.bottom = std::clamp(vih->rcSource.bottom, 0L, (LONG)m_hin);
 
-			if (m_bMVC_Output_TopBottom) {
+			if (m_iMVC_OutputMode == 3) { // MVC_OUTPUT_TopBottom
 				vih->rcSource.bottom *= 2;
 				vih->rcTarget.bottom *= 2;
+			} else if (m_iMVC_OutputMode == 4) { // MVC_OUTPUT_SideBySide
+				vih->rcSource.right *= 2;
+				vih->rcTarget.right *= 2;
 			}
 		} else {
 			vih->rcSource.right  = vih->rcTarget.right  = m_win;

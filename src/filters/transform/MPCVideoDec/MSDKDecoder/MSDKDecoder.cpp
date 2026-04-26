@@ -579,7 +579,7 @@ HRESULT CMSDKDecoder::DeliverOutput(MVCBuffer * pBaseView, MVCBuffer * pExtraVie
     m_iOutputMode = m_iNewOutputMode;
   }
 
-  const int width  = pBaseView->surface.Info.CropW;
+  const int width  = m_iOutputMode == MVC_OUTPUT_SideBySide ? pBaseView->surface.Info.CropW * 2 : pBaseView->surface.Info.CropW;
   const int height = m_iOutputMode == MVC_OUTPUT_TopBottom ? pBaseView->surface.Info.CropH * 2 : pBaseView->surface.Info.CropH;
 
   CSize aspect(width, height);
@@ -677,6 +677,47 @@ HRESULT CMSDKDecoder::DeliverOutput(MVCBuffer * pBaseView, MVCBuffer * pExtraVie
       planesize /= 2;
       PIXCONV_MEMCPY_ALIGNED(dst, srcBase, planesize);
       PIXCONV_MEMCPY_ALIGNED(dst + planesize, srcExtra, planesize);
+    }
+    else if (m_iOutputMode == MVC_OUTPUT_SideBySide) {
+      if (!m_pFrame->data[0] && av_frame_get_buffer(m_pFrame, 64) < 0) {
+        hr = E_POINTER;
+        goto error;
+      }
+
+      bool swapLR = !!m_pFilter->m_MVC_Base_View_R_flag;
+      if (m_bSwapLR) {
+        swapLR = !swapLR;
+      }
+
+      const int srcWidth = pBaseView->surface.Info.CropW;
+      const int srcHeight = pBaseView->surface.Info.CropH;
+      const ptrdiff_t srcPitch = pBaseView->surface.Data.PitchLow;
+
+      // luminance
+      uint8_t* dst = m_pFrame->data[0];
+      uint8_t* srcBase = swapLR ? pExtraView->surface.Data.Y : pBaseView->surface.Data.Y;
+      uint8_t* srcExtra = swapLR ? pBaseView->surface.Data.Y : pExtraView->surface.Data.Y;
+
+      for (int y = 0; y < srcHeight; y++) {
+        memcpy(dst, srcBase, srcWidth);
+        memcpy(dst + srcWidth, srcExtra, srcWidth);
+        dst += m_pFrame->linesize[0];
+        srcBase += srcPitch;
+        srcExtra += srcPitch;
+      }
+
+      // color
+      dst = m_pFrame->data[1];
+      srcBase = swapLR ? pExtraView->surface.Data.UV : pBaseView->surface.Data.UV;
+      srcExtra = swapLR ? pBaseView->surface.Data.UV : pExtraView->surface.Data.UV;
+
+      for (int y = 0; y < srcHeight / 2; y++) {
+        memcpy(dst, srcBase, srcWidth);
+        memcpy(dst + srcWidth, srcExtra, srcWidth);
+        dst += m_pFrame->linesize[1];
+        srcBase += srcPitch;
+        srcExtra += srcPitch;
+      }
     }
     else {
       allocateFrame(true);
